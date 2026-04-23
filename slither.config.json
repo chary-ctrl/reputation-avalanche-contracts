@@ -1,0 +1,21 @@
+{
+  "detectors_to_run": "all",
+  "exclude_dependencies": true,
+  "filter_paths": [
+    "node_modules",
+    "test",
+    "scripts"
+  ],
+  "solc_remaps": [
+    "@openzeppelin/=node_modules/@openzeppelin/",
+    "@chainlink/=node_modules/@chainlink/"
+  ],
+  "json": "slither-report.json",
+  "print": "human",
+  "exclude_informational": false,
+  "exclude_optimization": false,
+  "exclude_low": false,
+  "exclude_medium": false,
+  "exclude_high": false
+}
+

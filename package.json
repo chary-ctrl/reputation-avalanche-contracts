@@ -1,0 +1,36 @@
+{
+  "name": "reputation-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for reputation platform",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:coverage": "hardhat coverage",
+    "test:v2": "hardhat test test/*V2.test.js",
+    "deploy": "hardhat run scripts/deploy.js",
+    "verify": "hardhat verify",
+    "slither": "bash scripts/slither-analysis.sh",
+    "certora": "bash scripts/certora-verify.sh",
+    "lint": "solhint 'contracts/**/*.sol'",
+    "security": "npm run slither && npm run test:coverage",
+    "test:local": "hardhat test test/local-node.test.js --network localhost",
+    "test:integration": "hardhat test test/integration.test.js",
+    "test:all": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy-token-economy.js --network localhost",
+    "test:testnet": "bash scripts/test-testnet.sh"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-network-helpers": "^1.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "hardhat": "^2.19.0",
+    "hardhat-gas-reporter": "^1.0.10",
+    "solidity-coverage": "^0.8.16"
+  }
+}
+

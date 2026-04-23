@@ -1,0 +1,13 @@
+{
+  "detectors_to_run": "all",
+  "exclude_dependencies": true,
+  "filter_paths": [
+    "node_modules",
+    "test",
+    "scripts"
+  ],
+  "solc_remaps": [
+    "@openzeppelin/=node_modules/@openzeppelin/"
+  ]
+}
+

@@ -1,0 +1,90 @@
+{
+  "networks": {
+    "localhost": {
+      "chainId": 1337,
+      "contracts": {
+        "CentomilaContractV2": {
+          "address": "0x5eb3Bc0a489C5A8288765d2336659EbCA68FCd00",
+          "deployedAt": "2025-12-08T11:40:43.434Z",
+          "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "metadataURI": "https://api.centomila.com/metadata/",
+          "transactionHash": "0x13da98af099e80411a782f3642f4dde8b94462d3a238e1b6919f8f15ee99d340"
+        },
+        "StakingContractV2": {
+          "address": "0x36C02dA8a0983159322a80FFE9F24b1acfF8B570",
+          "deployedAt": "2025-12-08T11:40:43.434Z",
+          "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "tokenAddress": "0x5eb3Bc0a489C5A8288765d2336659EbCA68FCd00",
+          "transactionHash": "0x52ff6d5e5e5af426b0f8a9a84297330835565ddb1ec22170dcb9eb7af1be92bc"
+        },
+        "PersonaContractV2": {
+          "address": "0x809d550fca64d94Bd9F66E60752A544199cfAC3D",
+          "deployedAt": "2025-12-08T11:40:43.434Z",
+          "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "tokenAddress": "0x5eb3Bc0a489C5A8288765d2336659EbCA68FCd00",
+          "transactionHash": "0x265b2b0938a8f848ea5c2bec1370573ff033ca1a315ea8b024b91b315d9dfad9"
+        }
+      },
+      "roles": {
+        "MINTER_ROLE": {
+          "StakingContractV2": "0x36C02dA8a0983159322a80FFE9F24b1acfF8B570",
+          "PersonaContractV2": "0x809d550fca64d94Bd9F66E60752A544199cfAC3D"
+        },
+        "OPERATOR_ROLE": {
+          "PersonaContractV2": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+        }
+      }
+    },
+    "fuji": {
+      "chainId": 43113,
+      "contracts": {
+        "CentomilaContractV2": {
+          "address": "0x7049a887fcE38F3FFc6e61451F680784D9D4c598",
+          "deployedAt": "2025-12-08T11:54:59.815Z",
+          "deployer": "0xD20F07a5963dD8eD983DCc516D50Ad1a3dF1D209",
+          "metadataURI": "https://api.centomila.com/metadata/",
+          "transactionHash": "0xfd599e9969dbe156523d4f759570c0bc2b11799b021a7c8685b7c74c78e9eb79"
+        },
+        "StakingContractV2": {
+          "address": "0x357C021Dd5387CE91cbe27B0E1B7eefACb7123b6",
+          "deployedAt": "2025-12-08T11:54:59.815Z",
+          "deployer": "0xD20F07a5963dD8eD983DCc516D50Ad1a3dF1D209",
+          "tokenAddress": "0x7049a887fcE38F3FFc6e61451F680784D9D4c598",
+          "transactionHash": "0x5b008013ea2dc5771f6d2b9b694c66b84809023387b86166f502e87e5e527d1c"
+        },
+        "PersonaContractV2": {
+          "address": "0xc1B5EB4f08c98A0b1D2A87e41F268a2434697C99",
+          "deployedAt": "2025-12-08T11:54:59.815Z",
+          "deployer": "0xD20F07a5963dD8eD983DCc516D50Ad1a3dF1D209",
+          "tokenAddress": "0x7049a887fcE38F3FFc6e61451F680784D9D4c598",
+          "transactionHash": "0x54880c5715e4a3e80e785290f817ff62eb79e8b7212aac42ae193c3aeab7b062"
+        }
+      },
+      "roles": {
+        "MINTER_ROLE": {
+          "StakingContractV2": "0x357C021Dd5387CE91cbe27B0E1B7eefACb7123b6",
+          "PersonaContractV2": "0xc1B5EB4f08c98A0b1D2A87e41F268a2434697C99"
+        },
+        "OPERATOR_ROLE": {
+          "PersonaContractV2": "0xD20F07a5963dD8eD983DCc516D50Ad1a3dF1D209"
+        }
+      }
+    },
+    "avalanche": {
+      "chainId": 43114,
+      "contracts": {},
+      "roles": {}
+    },
+    "sepolia": {
+      "chainId": 11155111,
+      "contracts": {},
+      "roles": {}
+    },
+    "mainnet": {
+      "chainId": 1,
+      "contracts": {},
+      "roles": {}
+    }
+  },
+  "lastUpdated": "2025-12-08T11:54:59.815Z"
+}

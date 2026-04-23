@@ -1,0 +1,868 @@
+@startuml MainnetDeploymentArchitecture
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+package "Core Token Contracts" {
+    component [CentomilaContractV2] as Token <<ERC1155>>
+    note right of Token
+        **ERC-1155 Token Contract**
+        - Token ID: 1 = CENT
+        - Decimals: 18
+        - Max Supply Cap
+        - Pausable
+        - Burnable
+        - Batch Operations
+    end note
+}
+
+package "Staking & Rewards" {
+    component [StakingContractV2] as Staking <<Staking>>
+    note right of Staking
+        **Staking Contract**
+        - Synthetix-style rewards
+        - Aave-style cooldown
+        - Curve-style time-weighting
+        - 5% APY
+        - 30-day min lock
+        - 7-day cooldown
+        - 10% early withdrawal penalty
+    end note
+    
+    component [StakeManager] as StakeMgr <<Staking>>
+    note right of StakeMgr
+        **Stake Manager**
+        - Feedback weighting stakes
+        - 30-day lock period
+        - ERC20 token staking
+    end note
+}
+
+package "Identity & Social Graph" {
+    component [PersonaContractV2] as Persona <<Social>>
+    note right of Persona
+        **Persona Contract**
+        - Lens-style follow graph
+        - ENS-style profiles
+        - CyberConnect verification
+        - Relationship tokens
+        - Reputation scoring
+    end note
+    
+    component [IdentityLinker] as Identity <<Identity>>
+    note right of Identity
+        **Identity Linker**
+        - Cross-platform identity
+        - Confidence scoring
+        - Verification system
+    end note
+}
+
+package "Reputation System" {
+    component [ReputationRegistry] as Reputation <<Reputation>>
+    note right of Reputation
+        **Reputation Registry**
+        - On-chain scores
+        - Feedback hash storage
+        - Score updates
+    end note
+    
+    component [FeedbackWeighting] as Feedback <<Feedback>>
+    note right of Feedback
+        **Feedback Weighting**
+        - Time decay (90-day half-life)
+        - Identity weight
+        - Stake weight
+        - Base weight
+    end note
+}
+
+package "OpenZeppelin Contracts" #LightBlue {
+    component [ERC1155] as OZ_ERC1155
+    component [AccessControl] as OZ_Access
+    component [ReentrancyGuard] as OZ_Reentrancy
+    component [ERC1155Holder] as OZ_Holder
+}
+
+' Relationships
+Token --> OZ_ERC1155 : extends
+Token --> OZ_Access : extends
+Token --> OZ_Reentrancy : extends
+Staking --> OZ_Holder : extends
+Staking --> OZ_Access : extends
+Staking --> OZ_Reentrancy : extends
+Persona --> OZ_Access : extends
+Persona --> OZ_Reentrancy : extends
+StakeMgr --> OZ_Access : extends
+StakeMgr --> OZ_Reentrancy : extends
+Reputation --> OZ_Access : extends
+Reputation --> OZ_Reentrancy : extends
+Feedback --> OZ_Access : extends
+Identity --> OZ_Access : extends
+
+' Contract Interactions
+Staking --> Token : holds staked tokens
+Staking --> Token : receives rewards
+Persona --> Token : mints relationship tokens
+Reputation --> Feedback : computes weights
+Reputation --> Identity : checks identity
+Reputation --> StakeMgr : manages stakes
+
+@enduml
+
+@startuml ContractInheritance
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "OpenZeppelin Base Contracts" #LightBlue {
+    abstract class ERC1155 {
+        +_mint()
+        +_burn()
+        +balanceOf()
+        +safeTransferFrom()
+    }
+    
+    abstract class AccessControl {
+        +grantRole()
+        +revokeRole()
+        +hasRole()
+    }
+    
+    abstract class ERC1155Burnable {
+        +burn()
+        +burnBatch()
+    }
+    
+    abstract class ERC1155Pausable {
+        +pause()
+        +unpause()
+    }
+    
+    abstract class ReentrancyGuard {
+        +nonReentrant modifier
+    }
+    
+    abstract class ERC1155Holder {
+        +onERC1155Received()
+    }
+}
+
+package "Centomila Core Contracts" #LightGreen {
+    class CentomilaContractV2 {
+        -uint256 totalSupply
+        -uint256 maxSupply
+        -mapping burnedAmounts
+        +mintCENT(address, uint256)
+        +burnCENT(uint256)
+        +batchMint(address, uint256[], uint256[])
+        +batchBurn(uint256[], uint256[])
+        +setMaxSupply(uint256)
+        +pause()
+        +unpause()
+        +balanceOfCENT(address)
+        +getBurnedAmount(uint256)
+    }
+    
+    class StakingContractV2 {
+        -CentomilaContractV2 centomilaToken
+        -uint256 totalStaked
+        -uint256 rewardPool
+        -uint256 rewardRate
+        -mapping stakes
+        +stake(uint256)
+        +unstake(uint256)
+        +claimRewards()
+        +startCooldown()
+        +notifyRewardAmount(uint256)
+        +setRewardDuration(uint256)
+        +getStakeInfo(address)
+        +earned(address)
+        +rewardPerToken()
+    }
+    
+    class PersonaContractV2 {
+        -CentomilaContractV2 centomilaToken
+        -mapping relationships
+        -mapping profiles
+        -mapping following
+        -mapping followers
+        +createProfile(string, string, string)
+        +follow(address)
+        +unfollow(address)
+        +createRelationship(address, address, uint256, RelationshipType)
+        +updateReputation(uint256, uint256)
+        +verifyIdentity(address, string, string, bytes)
+        +getProfile(address)
+        +getRelationship(uint256)
+    }
+    
+    class StakeManager {
+        -IERC20 stakeToken
+        -mapping stakes
+        -mapping totalStaked
+        +stake(address, address, uint256)
+        +unstake(bytes32)
+        +getTotalStaked(address)
+    }
+    
+    class ReputationRegistry {
+        -FeedbackWeighting feedbackWeighting
+        -IdentityLinker identityLinker
+        -StakeManager stakeManager
+        -mapping reputationScores
+        -mapping feedbackHashes
+        +submitFeedbackHash(address, bytes32, uint256)
+        +updateReputation(address, uint256)
+        +getReputation(address)
+        +getFeedbackHash(address)
+    }
+    
+    class FeedbackWeighting {
+        -mapping weightedFeedbacks
+        +computeTimeDecay(uint256)
+        +computeWeightedFeedback(bytes32, uint256, uint256, uint256, uint256)
+        +getWeightedFeedback(bytes32)
+    }
+    
+    class IdentityLinker {
+        -mapping identityLinks
+        -mapping didPlatforms
+        +linkIdentity(address, string, string, bool, uint256)
+        +getIdentityLink(address, string)
+        +verifyIdentityProof(address, string, bytes)
+    }
+}
+
+' Inheritance
+CentomilaContractV2 --|> ERC1155
+CentomilaContractV2 --|> AccessControl
+CentomilaContractV2 --|> ERC1155Burnable
+CentomilaContractV2 --|> ERC1155Pausable
+CentomilaContractV2 --|> ReentrancyGuard
+
+StakingContractV2 --|> ERC1155Holder
+StakingContractV2 --|> AccessControl
+StakingContractV2 --|> ReentrancyGuard
+
+PersonaContractV2 --|> AccessControl
+PersonaContractV2 --|> ReentrancyGuard
+
+StakeManager --|> AccessControl
+StakeManager --|> ReentrancyGuard
+
+ReputationRegistry --|> AccessControl
+ReputationRegistry --|> ReentrancyGuard
+
+FeedbackWeighting --|> AccessControl
+IdentityLinker --|> AccessControl
+
+' Dependencies
+StakingContractV2 ..> CentomilaContractV2 : uses
+PersonaContractV2 ..> CentomilaContractV2 : uses
+ReputationRegistry ..> FeedbackWeighting : uses
+ReputationRegistry ..> IdentityLinker : uses
+ReputationRegistry ..> StakeManager : uses
+
+@enduml
+
+@startuml MainnetDeploymentSequence
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam sequenceArrowThickness 2
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+actor "Deployer" as Deployer
+participant "CentomilaContractV2" as Token
+participant "StakingContractV2" as Staking
+participant "PersonaContractV2" as Persona
+participant "StakeManager" as StakeMgr
+participant "FeedbackWeighting" as Feedback
+participant "IdentityLinker" as Identity
+participant "ReputationRegistry" as Reputation
+
+== Phase 1: Core Token Deployment ==
+Deployer -> Token: deploy(metadataURI)
+activate Token
+Token --> Deployer: Token Address
+note right of Token
+    Deployer gets DEFAULT_ADMIN_ROLE,
+    MINTER_ROLE, BURNER_ROLE, PAUSER_ROLE
+end note
+
+== Phase 2: Supporting Contracts ==
+Deployer -> StakeMgr: deploy(stakeTokenAddress)
+activate StakeMgr
+StakeMgr --> Deployer: StakeManager Address
+
+Deployer -> Feedback: deploy()
+activate Feedback
+Feedback --> Deployer: FeedbackWeighting Address
+
+Deployer -> Identity: deploy()
+activate Identity
+Identity --> Deployer: IdentityLinker Address
+
+== Phase 3: Staking Contract ==
+Deployer -> Staking: deploy(tokenAddress)
+activate Staking
+Staking --> Deployer: StakingContract Address
+
+Deployer -> Token: grantRole(MINTER_ROLE, Staking)
+Token --> Deployer: Role granted
+
+== Phase 4: Persona Contract ==
+Deployer -> Persona: deploy(tokenAddress)
+activate Persona
+Persona --> Deployer: PersonaContract Address
+
+Deployer -> Token: grantRole(MINTER_ROLE, Persona)
+Token --> Deployer: Role granted
+
+== Phase 5: Reputation System ==
+Deployer -> Reputation: deploy(feedbackAddress, identityAddress, stakeManagerAddress)
+activate Reputation
+Reputation --> Deployer: ReputationRegistry Address
+
+== Phase 6: Configuration ==
+Deployer -> Token: setMaxSupply(maxSupply)
+Token --> Deployer: Max supply set
+
+Deployer -> Staking: setRewardDuration(365 days)
+Staking --> Deployer: Duration set
+
+== Phase 7: Initial Funding ==
+Deployer -> Token: mintCENT(rewardPoolAddress, initialRewards)
+Token --> Deployer: Tokens minted
+
+Deployer -> Token: setApprovalForAll(Staking, true)
+Token --> Deployer: Approved
+
+Deployer -> Staking: notifyRewardAmount(initialRewards)
+Staking -> Token: safeTransferFrom(rewardPool, Staking, CENT_ID, amount)
+Staking --> Deployer: Rewards deposited
+
+== Phase 8: Role Management ==
+Deployer -> Staking: grantRole(OPERATOR_ROLE, operatorAddress)
+Deployer -> Staking: grantRole(REWARDS_DISTRIBUTOR_ROLE, distributorAddress)
+Deployer -> Persona: grantRole(OPERATOR_ROLE, operatorAddress)
+Deployer -> Persona: grantRole(VERIFIER_ROLE, verifierAddress)
+Deployer -> Reputation: grantRole(OPERATOR_ROLE, operatorAddress)
+
+note over Deployer, Reputation
+    **Mainnet Deployment Complete**
+    All contracts deployed and configured
+    Roles assigned
+    System ready for production use
+end note
+
+@enduml
+
+@startuml ContractInteractions
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam sequenceArrowThickness 2
+skinparam ParticipantPadding 20
+
+actor "User" as User
+participant "CentomilaContractV2" as Token
+participant "StakingContractV2" as Staking
+participant "PersonaContractV2" as Persona
+participant "ReputationRegistry" as Reputation
+participant "FeedbackWeighting" as Feedback
+participant "StakeManager" as StakeMgr
+
+== Token Minting Flow ==
+User -> Token: mintCENT(user, amount)
+activate Token
+Token -> Token: _mint(to, CENT_TOKEN_ID, amount)
+Token -> Token: totalSupply += amount
+Token --> User: CENTMinted event
+deactivate Token
+
+== Staking Flow ==
+User -> Token: setApprovalForAll(Staking, true)
+Token --> User: Approval granted
+
+User -> Staking: stake(amount)
+activate Staking
+Staking -> Token: safeTransferFrom(user, Staking, CENT_ID, amount)
+Staking -> Staking: _updateTimeWeightedStake(user, newAmount)
+Staking -> Staking: updateReward(user)
+Staking -> Staking: totalStaked += amount
+Staking --> User: Staked event
+deactivate Staking
+
+== Relationship Creation Flow ==
+User -> Persona: createRelationship(user1, user2, supply, type)
+activate Persona
+Persona -> Persona: Validate inputs
+Persona -> Persona: Generate unique tokenId
+Persona -> Token: mintCENT(user1, halfSupply)
+activate Token
+Token --> Persona: Tokens minted
+deactivate Token
+Persona -> Token: mintCENT(user2, halfSupply)
+activate Token
+Token --> Persona: Tokens minted
+deactivate Token
+Persona -> Persona: Create Relationship struct
+Persona -> Persona: Update profiles
+Persona --> User: RelationshipCreated event
+deactivate Persona
+
+== Reward Claiming Flow ==
+User -> Staking: claimRewards()
+activate Staking
+Staking -> Staking: updateReward(user)
+Staking -> Staking: Calculate earned rewards
+Staking -> Staking: rewardPool -= reward
+Staking -> Token: safeTransferFrom(Staking, user, CENT_ID, reward)
+activate Token
+Token --> Staking: Tokens transferred
+deactivate Token
+Staking --> User: RewardsClaimed event
+deactivate Staking
+
+== Reputation Update Flow ==
+User -> Reputation: submitFeedbackHash(toDid, hash, stakeAmount)
+activate Reputation
+Reputation -> Reputation: Store feedbackHash
+alt stakeAmount > 0
+    Reputation -> StakeMgr: stake(user, toDid, stakeAmount)
+    activate StakeMgr
+    StakeMgr --> Reputation: Staked
+    deactivate StakeMgr
+end
+Reputation --> User: FeedbackHashStored event
+deactivate Reputation
+
+User -> Feedback: computeWeightedFeedback(hash, base, identity, stake, timestamp)
+activate Feedback
+Feedback -> Feedback: computeTimeDecay(timestamp)
+Feedback -> Feedback: Calculate finalWeight
+Feedback --> User: FeedbackWeighted event
+deactivate Feedback
+
+User -> Reputation: updateReputation(did, score)
+activate Reputation
+Reputation -> Reputation: Update reputationScores[did]
+Reputation --> User: ReputationUpdated event
+deactivate Reputation
+
+@enduml
+
+@startuml StakingStateMachine
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam state {
+    BackgroundColor #E8F4F8
+    BorderColor #2E86AB
+    ArrowColor #2E86AB
+}
+
+[*] --> Idle : User has tokens
+
+Idle --> Staking : stake(amount)
+note right of Staking
+    - Transfer tokens to contract
+    - Update time-weighted stake
+    - Start reward accumulation
+end note
+
+Staking --> Locked : Tokens staked
+note right of Locked
+    - 30-day minimum lock period
+    - Rewards accumulating
+    - Cannot unstake yet
+end note
+
+Locked --> CooldownPeriod : startCooldown()
+note right of CooldownPeriod
+    - 7-day cooldown period
+    - Must wait before unstaking
+end note
+
+Locked --> EarlyWithdrawal : unstake() before 30 days
+note right of EarlyWithdrawal
+    - 10% penalty applied
+    - Tokens returned minus penalty
+end note
+
+CooldownPeriod --> Unstaking : unstake() after cooldown
+note right of Unstaking
+    - Claim rewards automatically
+    - Return tokens
+    - Update state
+end note
+
+Unstaking --> [*] : Tokens returned
+EarlyWithdrawal --> [*] : Tokens returned (minus penalty)
+
+Staking --> ClaimingRewards : claimRewards()
+note right of ClaimingRewards
+    - Calculate earned rewards
+    - Transfer from rewardPool
+    - Update lastClaimedAt
+end note
+
+ClaimingRewards --> Staking : Rewards claimed
+
+@enduml
+
+@startuml RoleBasedAccessControl
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+
+package "Roles" #LightGreen {
+    class DEFAULT_ADMIN_ROLE {
+        + Can grant/revoke all roles
+        + Full contract control
+        + Emergency functions
+    }
+    
+    class MINTER_ROLE {
+        + mintCENT()
+        + batchMint()
+    }
+    
+    class BURNER_ROLE {
+        + burnCENT()
+        + batchBurn()
+    }
+    
+    class PAUSER_ROLE {
+        + pause()
+        + unpause()
+    }
+    
+    class OPERATOR_ROLE {
+        + createRelationship()
+        + updateReputation()
+        + setRewardDuration()
+        + linkIdentity()
+        + computeWeightedFeedback()
+    }
+    
+    class VERIFIER_ROLE {
+        + verifyIdentity()
+    }
+    
+    class REWARDS_DISTRIBUTOR_ROLE {
+        + notifyRewardAmount()
+    }
+}
+
+package "Contracts" #LightBlue {
+    class CentomilaContractV2
+    class StakingContractV2
+    class PersonaContractV2
+    class ReputationRegistry
+    class FeedbackWeighting
+    class IdentityLinker
+    class StakeManager
+}
+
+' Role assignments
+DEFAULT_ADMIN_ROLE --> CentomilaContractV2 : Full control
+DEFAULT_ADMIN_ROLE --> StakingContractV2 : Full control
+DEFAULT_ADMIN_ROLE --> PersonaContractV2 : Full control
+DEFAULT_ADMIN_ROLE --> ReputationRegistry : Full control
+DEFAULT_ADMIN_ROLE --> FeedbackWeighting : Full control
+DEFAULT_ADMIN_ROLE --> IdentityLinker : Full control
+DEFAULT_ADMIN_ROLE --> StakeManager : Full control
+
+MINTER_ROLE --> CentomilaContractV2 : Mint tokens
+BURNER_ROLE --> CentomilaContractV2 : Burn tokens
+PAUSER_ROLE --> CentomilaContractV2 : Pause/unpause
+
+OPERATOR_ROLE --> PersonaContractV2 : Manage relationships
+OPERATOR_ROLE --> ReputationRegistry : Update reputation
+OPERATOR_ROLE --> StakingContractV2 : Configure staking
+OPERATOR_ROLE --> FeedbackWeighting : Compute weights
+OPERATOR_ROLE --> IdentityLinker : Link identities
+
+VERIFIER_ROLE --> PersonaContractV2 : Verify identities
+
+REWARDS_DISTRIBUTOR_ROLE --> StakingContractV2 : Deposit rewards
+
+note right of DEFAULT_ADMIN_ROLE
+    **Mainnet Security**
+    - Multi-sig wallet recommended
+    - Time-locked for critical operations
+    - Role separation for security
+end note
+
+@enduml
+
+@startuml DataStructures
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+
+class Stake {
+    +uint256 amount
+    +uint256 stakedAt
+    +uint256 lastClaimedAt
+    +uint256 cooldownEndsAt
+    +bool active
+    +TimeWeightedStake timeWeighted
+}
+
+class TimeWeightedStake {
+    +uint256 amount
+    +uint256 weightedAmount
+    +uint256 stakedAt
+    +uint256 lastUpdated
+}
+
+class Profile {
+    +address owner
+    +string name
+    +string bio
+    +string avatar
+    +uint256 createdAt
+    +bool verified
+    +uint256 reputationScore
+    +EnumerableSet.UintSet relationships
+}
+
+class Relationship {
+    +address user1
+    +address user2
+    +uint256 tokenId
+    +uint256 totalSupply
+    +uint256 user1Amount
+    +uint256 user2Amount
+    +uint256 createdAt
+    +uint256 reputationScore
+    +bool verified
+    +RelationshipType relationshipType
+}
+
+enum RelationshipType {
+    Follow
+    Mutual
+    Partnership
+}
+
+class IdentityProof {
+    +string platform
+    +string platformId
+    +bytes signature
+    +uint256 verifiedAt
+    +bool verified
+}
+
+class IdentityLink {
+    +address did
+    +string platform
+    +string platformId
+    +bool verified
+    +uint256 confidenceScore
+    +uint256 timestamp
+}
+
+class ReputationScore {
+    +uint256 onChainScore
+    +uint256 lastUpdated
+    +uint256 feedbackCount
+}
+
+class WeightedFeedback {
+    +uint256 baseWeight
+    +uint256 timeDecayWeight
+    +uint256 identityWeight
+    +uint256 stakeWeight
+    +uint256 finalWeight
+    +uint256 timestamp
+}
+
+' Relationships
+Stake *-- TimeWeightedStake : contains
+Profile --> Relationship : has many
+Profile --> IdentityProof : has many
+Relationship --> RelationshipType : uses
+IdentityLink --> IdentityProof : extends
+ReputationScore --> WeightedFeedback : computed from
+
+@enduml
+
+@startuml SecurityMeasures
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "Security Layers" #LightCoral {
+    component [Access Control] as AC
+    component [Reentrancy Guard] as RG
+    component [Pausable] as Pause
+    component [Input Validation] as IV
+    component [Supply Caps] as SC
+    component [Time Locks] as TL
+    component [Role Separation] as RS
+}
+
+package "Contracts" #LightBlue {
+    [CentomilaContractV2] as Token
+    [StakingContractV2] as Staking
+    [PersonaContractV2] as Persona
+    [ReputationRegistry] as Reputation
+}
+
+Token --> AC : Role-based access
+Token --> RG : nonReentrant modifier
+Token --> Pause : Emergency stop
+Token --> IV : Zero address checks
+Token --> IV : Amount validation
+Token --> SC : Max supply cap
+
+Staking --> AC : Role-based access
+Staking --> RG : nonReentrant modifier
+Staking --> IV : Amount validation
+Staking --> IV : Balance checks
+Staking --> TL : 30-day min lock
+Staking --> TL : 7-day cooldown
+
+Persona --> AC : Role-based access
+Persona --> RG : nonReentrant modifier
+Persona --> IV : Address validation
+Persona --> IV : Supply validation
+Persona --> RS : Operator vs Verifier
+
+Reputation --> AC : Role-based access
+Reputation --> RG : nonReentrant modifier
+Reputation --> IV : Score range checks
+Reputation --> IV : Hash validation
+
+note right of AC
+    **Mainnet Security Checklist**
+    ✓ Multi-sig for admin roles
+    ✓ Time-locked critical functions
+    ✓ Role separation
+    ✓ Input validation
+    ✓ Reentrancy protection
+    ✓ Emergency pause mechanism
+    ✓ Supply caps
+    ✓ Audit completed
+end note
+
+@enduml
+
+@startuml MainnetDeploymentChecklist
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E8F4F8
+skinparam activityBorderColor #2E86AB
+
+start
+
+:Pre-deployment checks;
+note right
+    ✓ Code audit completed
+    ✓ Tests passing
+    ✓ Gas optimization verified
+    ✓ Security review done
+end note
+
+:Deploy CentomilaContractV2;
+note right: Set metadata URI
+
+:Deploy StakeManager;
+note right: Pass stake token address
+
+:Deploy FeedbackWeighting;
+
+:Deploy IdentityLinker;
+
+:Deploy StakingContractV2;
+note right: Pass CentomilaContractV2 address
+
+:Deploy PersonaContractV2;
+note right: Pass CentomilaContractV2 address
+
+:Deploy ReputationRegistry;
+note right: Pass FeedbackWeighting, IdentityLinker, StakeManager addresses
+
+:Grant MINTER_ROLE to StakingContract;
+:Grant MINTER_ROLE to PersonaContract;
+
+:Configure roles;
+note right
+    - Grant OPERATOR_ROLE
+    - Grant VERIFIER_ROLE
+    - Grant REWARDS_DISTRIBUTOR_ROLE
+    - Use multi-sig for admin
+end note
+
+:Set max supply (if needed);
+:Configure reward duration;
+
+:Fund initial reward pool;
+note right: Mint and deposit initial rewards
+
+:Verify all contracts;
+note right
+    ✓ Check all addresses
+    ✓ Verify role assignments
+    ✓ Test critical functions
+    ✓ Monitor events
+end note
+
+:Deployment complete;
+note right
+    **Mainnet Ready**
+    All contracts deployed
+    Roles configured
+    System operational
+end note
+
+stop
+
+@enduml
+
+@startuml GasOptimization
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "Gas Optimization Techniques" #LightGreen {
+    component [Batch Operations] as Batch
+    component [Storage Packing] as Packing
+    component [Events for Logs] as Events
+    component [View Functions] as View
+    component [Lazy Evaluation] as Lazy
+}
+
+package "Contracts" #LightBlue {
+    [CentomilaContractV2] as Token
+    [StakingContractV2] as Staking
+    [PersonaContractV2] as Persona
+}
+
+Token --> Batch : batchMint() / batchBurn()
+Token --> Events : Comprehensive events
+Token --> Packing : Struct optimization
+
+Staking --> View : Read-only functions
+Staking --> Lazy : Reward calculation on-demand
+Staking --> Events : Event emissions
+
+Persona --> Packing : EnumerableSet usage
+Persona --> View : Profile queries
+Persona --> Events : Relationship events
+
+note right of Batch
+    **Gas Savings**
+    - Batch operations reduce transactions
+    - Storage packing saves gas
+    - Events cheaper than storage
+    - View functions free
+    - Lazy evaluation reduces computation
+end note
+
+@enduml
